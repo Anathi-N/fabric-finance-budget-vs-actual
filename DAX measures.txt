@@ -1,0 +1,10 @@
+Actual = SUM ( gl_clean[amount_zar] )
+Budget = SUM ( budget_clean[budget_zar] )
+Variance = [Actual] - [Budget]
+Variance % = DIVIDE ( [Variance], [Budget] )
+Actual YTD = TOTALYTD ( [Actual], dim_date[date] )
+Budget YTD = TOTALYTD ( [Budget], dim_date[date] )
+Variance YTD = [Actual YTD] - [Budget YTD]
+Postings = COUNTROWS ( gl_clean )
+Unassigned spend = CALCULATE ( [Actual], gl_clean[is_unassigned_cc] = TRUE () )
+Unknown supplier spend = CALCULATE ( [Actual], gl_clean[is_unknown_supplier] = TRUE () )

@@ -1,0 +1,31 @@
+Open in : [Fabric] https://app.fabric.microsoft.com/groups/b95d1661-f4d7-4834-8050-2dd97fbc710e/sqlanalyticsendpoints/a44399f0-2f33-4d8d-bc26-040a888abb97?encodedSqlText=H4sIAAAAAAAACs1UwY6bMBC9I_EPcwSJRu0e2kPVAwtuSsXiyECinixjrCRSgBVxUu1-fYXJgr2wZS-V6tuYmec3780QEORnCLYR2kFZNKvrb1pcyr2Q9HqmjMsLO4Gf2tYuyn7AEINjWwAAKYpRkAFvzpJyUctWUN6UwgPGeXOpZR_1ubcT4GSLSObwA2udL64Hj81ZHus9LZkUHny6--x2DzwJ1tKqqeXBLE_zB4dVCvuZtSq1Z9WFfeZ3gh9UL_sT5SfB6v56TXC-gftfS2zfw9C2XM-2eFMVx1qUU0EC7McoDZDDVtPXismdamOS-Eq2AdFkWxixOxQoYd42YUDThIZCi1zQz18cMZi9OOHBRxPAxNIS57GK1W0Kl7HGRM3-cVLZ7TaPY8B5hgj8xFGi5uNWqWZEIRlccDLjFHyDqaV6mZ-EryxRJfrFNH2UViWPoW25tvW-JZv1RzdEE3TmO3zQEjoxrqw9spoLs0Ct31DkAt4iAs7GJ1mURThZXi9D4unBJESkQ9EkIXiXQp7c4zwJUQgbggIURsm6_0_Iks5NU0d0bOg_IbpoQeyv_6m8Sy0oplVTUX5g9V70S6UW6uVf9_UPwTA4YTEGAAA , [SSMS] https://app.fabric.microsoft.com/groups/b95d1661-f4d7-4834-8050-2dd97fbc710e/sqlanalyticsendpoints/a44399f0-2f33-4d8d-bc26-040a888abb97?ssmsRedirect=1&server=sf2y3nnv3iju3otblpsacx2p3q-melf3oox6q2eracqfxmx7pdrby.datawarehouse.fabric.microsoft.com&database=lh_finance&encodedSqlText=H4sIAAAAAAAACs1UwY6bMBC9I_EPcwSJRu0e2kPVAwtuSsXiyECinixjrCRSgBVxUu1-fYXJgr2wZS-V6tuYmec3780QEORnCLYR2kFZNKvrb1pcyr2Q9HqmjMsLO4Gf2tYuyn7AEINjWwAAKYpRkAFvzpJyUctWUN6UwgPGeXOpZR_1ubcT4GSLSObwA2udL64Hj81ZHus9LZkUHny6--x2DzwJ1tKqqeXBLE_zB4dVCvuZtSq1Z9WFfeZ3gh9UL_sT5SfB6v56TXC-gftfS2zfw9C2XM-2eFMVx1qUU0EC7McoDZDDVtPXismdamOS-Eq2AdFkWxixOxQoYd42YUDThIZCi1zQz18cMZi9OOHBRxPAxNIS57GK1W0Kl7HGRM3-cVLZ7TaPY8B5hgj8xFGi5uNWqWZEIRlccDLjFHyDqaV6mZ-EryxRJfrFNH2UViWPoW25tvW-JZv1RzdEE3TmO3zQEjoxrqw9spoLs0Ct31DkAt4iAs7GJ1mURThZXi9D4unBJESkQ9EkIXiXQp7c4zwJUQgbggIURsm6_0_Iks5NU0d0bOg_IbpoQeyv_6m8Sy0oplVTUX5g9V70S6UW6uVf9_UPwTA4YTEGAAA
+CREATE VIEW dbo.vw_budget_vs_actual AS
+WITH actual AS (
+    SELECT cost_centre_code, account_code,
+           CONVERT(char(7), posting_date, 126) AS year_month,
+           SUM(amount_zar) AS actual_zar
+    FROM dbo.gl_clean
+    GROUP BY cost_centre_code, account_code, CONVERT(char(7), posting_date, 126)
+),
+combined AS (
+    SELECT COALESCE(a.cost_centre_code, b.cost_centre_code) AS cost_centre_code,
+           COALESCE(a.account_code, b.account_code)         AS account_code,
+           COALESCE(a.year_month, b.year_month)             AS year_month,
+           COALESCE(a.actual_zar, 0)                        AS actual_zar,
+           COALESCE(b.budget_zar, 0)                        AS budget_zar
+    FROM actual AS a
+    FULL OUTER JOIN dbo.budget_clean AS b
+           ON b.cost_centre_code = a.cost_centre_code
+          AND b.account_code = a.account_code
+          AND b.year_month = a.year_month
+)
+SELECT cost_centre_code, account_code, year_month,
+       actual_zar, budget_zar,
+       actual_zar - budget_zar AS variance_zar,
+       SUM(actual_zar) OVER (PARTITION BY cost_centre_code, account_code
+                             ORDER BY year_month ROWS UNBOUNDED PRECEDING) AS ytd_actual_zar,
+       SUM(budget_zar) OVER (PARTITION BY cost_centre_code, account_code
+                             ORDER BY year_month ROWS UNBOUNDED PRECEDING) AS ytd_budget_zar,
+       actual_zar - LAG(actual_zar) OVER (PARTITION BY cost_centre_code, account_code
+                                          ORDER BY year_month) AS mom_change_zar
+FROM combined;

@@ -1,0 +1,19 @@
+let
+  Source = Lakehouse.Contents([HierarchicalNavigation = null, EnableVorder = true, OutputMetadataRefresh = true]),
+  #"Navigation 1" = Source{[workspaceId = "b95d1661-f4d7-4834-8050-2dd97fbc710e"]}[Data],
+  #"Navigation 2" = #"Navigation 1"{[lakehouseId = "f074c88f-93ab-4396-9e6c-2207f0153e9e"]}[Data],
+  #"Navigation 3" = #"Navigation 2"{[Id = "raw_gl_transactions", ItemKind = "Table"]}[Data],
+  #"Trimmed text" = Table.TransformColumns(#"Navigation 3", {{"cost_centre_code", each Text.Trim(_), type nullable text}}),
+  #"Uppercased text" = Table.TransformColumns(#"Trimmed text", {{"cost_centre_code", each Text.Upper(_), type nullable text}}),
+  #"Added custom" = Table.TransformColumnTypes(Table.AddColumn(#"Uppercased text", "is_unassigned_cc", each [cost_centre_code]= null), {{"is_unassigned_cc", type logical}}),
+  #"Replaced value" = Table.ReplaceValue(#"Added custom", null, "UNASSIGNED", Replacer.ReplaceValue, {"cost_centre_code"}),
+  #"Replaced value 1" = Table.ReplaceValue(#"Replaced value", "SUP-0O7", "SUP-007", Replacer.ReplaceText, {"supplier_code"}),
+  #"Replaced value 2" = Table.ReplaceValue(#"Replaced value 1", "SUP 012", "SUP-012", Replacer.ReplaceText, {"supplier_code"}),
+  #"Merged queries" = Table.NestedJoin(#"Replaced value 2", {"supplier_code"}, dim_supplier, {"supplier_code"}, "dim_supplier", JoinKind.LeftOuter),
+  #"Expanded dim_supplier" = Table.ExpandTableColumn(#"Merged queries", "dim_supplier", {"supplier_name"}, {"supplier_name"}),
+  #"Added custom 1" = Table.TransformColumnTypes(Table.AddColumn(#"Expanded dim_supplier", "is_unknown_suppliers", each [supplier_name] = null), {{"is_unknown_suppliers", type logical}}),
+  #"Removed columns" = Table.RemoveColumns(#"Added custom 1", {"supplier_name"}),
+  #"Removed duplicates" = Table.Distinct(#"Removed columns", {"document_number"}),
+  #"Changed column type" = Table.TransformColumnTypes(#"Removed duplicates", {{"posting_date", type date}, {"amount_zar", type number}, {"document_number", type text}, {"cost_centre_code", type text}, {"account_code", type text}, {"supplier_code", type text}})
+in
+  #"Changed column type"

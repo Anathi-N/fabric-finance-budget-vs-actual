@@ -1,0 +1,53 @@
+Open in : [Fabric] https://app.fabric.microsoft.com/groups/b95d1661-f4d7-4834-8050-2dd97fbc710e/sqlanalyticsendpoints/a44399f0-2f33-4d8d-bc26-040a888abb97?encodedSqlText=H4sIAAAAAAAACq2U226bQBCG7y3xDnMXXNluk4v2Im0kYhOHyoUIsNterYZljVE5WOwSN336apeDAaNEqhrJUryew7_fPzvzOexidoqzCI4553GQMFiVxySmKBjXJp65MZc-LJ2t7evvpjCv_11Znm_ZSx_CnJYpywTJyjRgxRQMD8KmACnyE9cmD67zDcIgXxR4IlFCRIEZRyriPOO32kSbzEdUpDHn8uAZk3JMieE1IYTmXBDKMlGw15tpk--PpmtCJ4HQPGRgeWBvN5tGzPLA6C_ZfJ8X8pOiEPJrGvMUBT109ESLYbFZT6MkQHC_Z1Sw8HV1MjxqJF7WVSIdXwnVJgAAhr1SJ-YPy_M90GtJ19B2CeO0S0eZU-UO_6qu4WXXLyNSptpk7TrbJ7j_OfLrKMUzOsgzWG8AsxB4eTwmMStAYJAwDgWLsAhr0sr9JqILvDn7L7Q35oMPXx3Lbnm1ogwPODg28H5HRaR30ng2DKynqgerF9EOPyvi_Yu8rzgwYL9jLlhGGeR7yEuhxGCal5mQE2z5j8AFCnkDvTKzRjN4izNASmVWDaoqQf5gMevPgLFb68a9p58DplNwdqYL-pPh-pZvOTYEL71yCjc-RwQDTqrEc9GWe5QQmjDMtMm0NfBfVA7UvR90llpEnDJO8JkVGDVrQGFq3BnUgDu4-QDvLu7guCvTlV71CsLK9JatXZjEIYpRv4IyjJhQI8-QHtSqgWY3Ke-QKr1969p9erlNenh6xi0de2e6vk4PWOifpjO5PKUqEqJgM7i--ahcemFYkDTPxKHKHnHnvAEu3v_nO7ja2obnWWvbXF11ncSR3YeLc7v-26zvwckpFoe8FKRCVVtVU8Hhi6yCKp0yIGgJyJkcW1eXqpoUuS-DRZenCu8e9EPPV1GBXZAVrREBl4_-LUydmXsr9PYvM_CNH7AHAAA , [SSMS] https://app.fabric.microsoft.com/groups/b95d1661-f4d7-4834-8050-2dd97fbc710e/sqlanalyticsendpoints/a44399f0-2f33-4d8d-bc26-040a888abb97?ssmsRedirect=1&server=sf2y3nnv3iju3otblpsacx2p3q-melf3oox6q2eracqfxmx7pdrby.datawarehouse.fabric.microsoft.com&database=lh_finance&encodedSqlText=H4sIAAAAAAAACq2U226bQBCG7y3xDnMXXNluk4v2Im0kYhOHyoUIsNterYZljVE5WOwSN336apeDAaNEqhrJUryew7_fPzvzOexidoqzCI4553GQMFiVxySmKBjXJp65MZc-LJ2t7evvpjCv_11Znm_ZSx_CnJYpywTJyjRgxRQMD8KmACnyE9cmD67zDcIgXxR4IlFCRIEZRyriPOO32kSbzEdUpDHn8uAZk3JMieE1IYTmXBDKMlGw15tpk--PpmtCJ4HQPGRgeWBvN5tGzPLA6C_ZfJ8X8pOiEPJrGvMUBT109ESLYbFZT6MkQHC_Z1Sw8HV1MjxqJF7WVSIdXwnVJgAAhr1SJ-YPy_M90GtJ19B2CeO0S0eZU-UO_6qu4WXXLyNSptpk7TrbJ7j_OfLrKMUzOsgzWG8AsxB4eTwmMStAYJAwDgWLsAhr0sr9JqILvDn7L7Q35oMPXx3Lbnm1ogwPODg28H5HRaR30ng2DKynqgerF9EOPyvi_Yu8rzgwYL9jLlhGGeR7yEuhxGCal5mQE2z5j8AFCnkDvTKzRjN4izNASmVWDaoqQf5gMevPgLFb68a9p58DplNwdqYL-pPh-pZvOTYEL71yCjc-RwQDTqrEc9GWe5QQmjDMtMm0NfBfVA7UvR90llpEnDJO8JkVGDVrQGFq3BnUgDu4-QDvLu7guCvTlV71CsLK9JatXZjEIYpRv4IyjJhQI8-QHtSqgWY3Ke-QKr1969p9erlNenh6xi0de2e6vk4PWOifpjO5PKUqEqJgM7i--ahcemFYkDTPxKHKHnHnvAEu3v_nO7ja2obnWWvbXF11ncSR3YeLc7v-26zvwckpFoe8FKRCVVtVU8Hhi6yCKp0yIGgJyJkcW1eXqpoUuS-DRZenCu8e9EPPV1GBXZAVrREBl4_-LUydmXsr9PYvM_CNH7AHAAA
+-- Viewing possible Duplicates
+SELECT COUNT(*) - COUNT(DISTINCT document_number) AS duplicate_rows
+FROM dbo.raw_gl_transactions;
+
+-- Viewing possible missing values
+SELECT COUNT(*) AS missing_cost_centre
+FROM dbo.raw_gl_transactions
+WHERE cost_centre_code IS NULL;
+
+-- Checking for formatting mismatches
+SELECT g.cost_centre_code, COUNT(*) AS rows_affected
+FROM dbo.raw_gl_transactions AS g
+WHERE g.cost_centre_code IS NOT NULL
+    AND NOT EXISTS (SELECT 1 FROM dbo.dim_cost_centre AS d
+                    WHERE d.cost_centre_code = g.cost_centre_code)
+GROUP BY g.cost_centre_code;
+
+-- Checking for mismatches on GL and supplier tables regarding missing suppliers
+SELECT g.supplier_code, COUNT(*) AS rows_affected
+FROM dbo.raw_gl_transactions AS g
+LEFT JOIN dbo.dim_supplier AS s ON s.supplier_code = g.supplier_code
+WHERE s.supplier_code IS NULL
+GROUP BY g.supplier_code;
+
+-- Verifying the existence of outlier amounts
+WITH stats AS(
+    SELECT document_number, account_code, amount_zar,
+            AVG(ABS(amount_zar)) OVER (PARTITION by account_code) AS avg_abs_amount
+        FROM dbo.gl_clean
+)
+SELECT document_number, account_code, amount_zar,
+        ABS(amount_zar)/ avg_abs_amount AS times_average
+FROM stats
+WHERE ABS(amount_zar) > 20 * avg_abs_amount
+ORDER BY times_average DESC;
+
+-- Validating the existence of budget for each cost centre
+WITH act AS (
+    SELECT DISTINCT cost_centre_code, account_code,
+           CONVERT(char(7), posting_date, 126) AS year_month
+    FROM dbo.gl_clean
+    WHERE cost_centre_code <> 'UNASSIGNED'
+)
+SELECT a.cost_centre_code, a.year_month, COUNT(*) AS accounts_without_budget
+FROM act AS a
+LEFT JOIN dbo.budget_clean AS b
+       ON b.cost_centre_code = a.cost_centre_code
+      AND b.account_code = a.account_code
+      AND b.year_month = a.year_month
+WHERE b.cost_centre_code IS NULL
+GROUP BY a.cost_centre_code, a.year_month
+ORDER BY a.cost_centre_code, a.year_month;

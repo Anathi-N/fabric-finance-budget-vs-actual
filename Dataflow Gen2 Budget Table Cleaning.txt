@@ -1,0 +1,10 @@
+let
+  Source = Lakehouse.Contents([HierarchicalNavigation = null, EnableVorder = true, OutputMetadataRefresh = true]),
+  #"Navigation 1" = Source{[workspaceId = "b95d1661-f4d7-4834-8050-2dd97fbc710e"]}[Data],
+  #"Navigation 2" = #"Navigation 1"{[lakehouseId = "f074c88f-93ab-4396-9e6c-2207f0153e9e"]}[Data],
+  #"Navigation 3" = #"Navigation 2"{[Id = "raw_budget", ItemKind = "Table"]}[Data],
+  #"Changed column type" = Table.TransformColumnTypes(#"Navigation 3", {{"budget_zar", type number}, {"account_code", type text}, {"cost_centre_code", type text}}),
+  #"Added custom" = Table.TransformColumnTypes(Table.AddColumn(#"Changed column type", "month_start_date", each Date.FromText([year_month] & "-01")), {{"month_start_date", type date}}),
+  #"Changed column type 1" = Table.TransformColumnTypes(#"Added custom", {{"budget_zar", type number}})
+in
+  #"Changed column type 1"
